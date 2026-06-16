@@ -1,0 +1,1280 @@
+<!--
+  HELMA InfoScreen for Squarespace/static hosting.
+
+  Paste this whole file into a Squarespace Code Block set to HTML, or host it as
+  a standalone HTML file and embed it with an iframe. Add ?helma_player=1 or
+  #player to open the fullscreen player mode.
+-->
+<div id="helma-root"></div>
+
+<style>
+  :root {
+    --helma-ink: #17202a;
+    --helma-muted: #687483;
+    --helma-line: #d8dde5;
+    --helma-panel: #f6f7f9;
+    --helma-panel-strong: #e7ebf0;
+    --helma-accent: #0b6f85;
+    --helma-accent-strong: #075365;
+    --helma-danger: #b3261e;
+    --helma-warning: #b8860b;
+  }
+
+  #helma-root {
+    color: var(--helma-ink);
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  #helma-root * {
+    box-sizing: border-box;
+  }
+
+  .helma-app {
+    min-height: 80vh;
+    border: 1px solid var(--helma-line);
+    background: var(--helma-panel);
+    overflow: hidden;
+  }
+
+  .helma-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 10px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--helma-line);
+  }
+
+  .helma-toolbar-group {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding-right: 8px;
+    border-right: 1px solid var(--helma-line);
+  }
+
+  .helma-toolbar-group:last-child {
+    border-right: 0;
+  }
+
+  .helma-button {
+    appearance: none;
+    border: 1px solid var(--helma-line);
+    background: #ffffff;
+    color: var(--helma-ink);
+    min-height: 34px;
+    padding: 6px 10px;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .helma-button:hover {
+    border-color: var(--helma-accent);
+  }
+
+  .helma-button.primary {
+    background: var(--helma-accent);
+    border-color: var(--helma-accent);
+    color: #ffffff;
+  }
+
+  .helma-button.primary:hover {
+    background: var(--helma-accent-strong);
+  }
+
+  .helma-button.danger {
+    color: var(--helma-danger);
+  }
+
+  .helma-input,
+  .helma-select {
+    min-height: 34px;
+    border: 1px solid var(--helma-line);
+    background: #ffffff;
+    color: var(--helma-ink);
+    padding: 6px 8px;
+    font: inherit;
+  }
+
+  .helma-input[type="number"] {
+    width: 72px;
+  }
+
+  .helma-input[type="color"] {
+    width: 44px;
+    padding: 2px;
+  }
+
+  .helma-small-label {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    color: var(--helma-muted);
+    font-size: 13px;
+  }
+
+  .helma-main {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) 210px;
+    min-height: 72vh;
+  }
+
+  .helma-sidebar,
+  .helma-props {
+    background: var(--helma-panel-strong);
+    padding: 10px;
+    overflow: auto;
+  }
+
+  .helma-sidebar {
+    border-right: 1px solid var(--helma-line);
+  }
+
+  .helma-props {
+    border-left: 1px solid var(--helma-line);
+  }
+
+  .helma-section-title {
+    color: var(--helma-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    margin: 0 0 8px;
+    text-transform: uppercase;
+  }
+
+  .helma-slide-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .helma-slide-thumb {
+    min-height: 74px;
+    border: 2px solid transparent;
+    background: #ffffff;
+    padding: 7px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .helma-slide-thumb.active {
+    border-color: var(--helma-accent);
+  }
+
+  .helma-slide-thumb.inactive {
+    opacity: 0.48;
+  }
+
+  .helma-slide-name {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    color: var(--helma-ink);
+    font: inherit;
+    padding: 3px 0;
+  }
+
+  .helma-slide-name:focus {
+    outline: 0;
+    border-bottom-color: var(--helma-accent);
+  }
+
+  .helma-slide-meta {
+    color: var(--helma-muted);
+    font-size: 12px;
+    margin-top: 5px;
+  }
+
+  .helma-slide-actions {
+    display: flex;
+    gap: 4px;
+    margin-top: 7px;
+  }
+
+  .helma-icon-button {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--helma-line);
+    background: #ffffff;
+    cursor: pointer;
+    color: var(--helma-ink);
+    font: inherit;
+    line-height: 1;
+  }
+
+  .helma-canvas-shell {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow: auto;
+    background: #cfd6df;
+  }
+
+  .helma-canvas-scale {
+    width: 960px;
+    height: 540px;
+    flex: 0 0 auto;
+    transform-origin: center center;
+  }
+
+  .helma-stage {
+    position: relative;
+    width: 960px;
+    height: 540px;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 12px 28px rgba(20, 30, 40, 0.25);
+  }
+
+  .helma-stage-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-position: center;
+    background-size: cover;
+    pointer-events: none;
+  }
+
+  .helma-el {
+    position: absolute;
+    z-index: 2;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 5px;
+    white-space: pre-wrap;
+    line-height: 1.2;
+    overflow: hidden;
+    cursor: move;
+  }
+
+  .helma-el.image {
+    padding: 0;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+  }
+
+  .helma-el.selected {
+    outline: 2px solid var(--helma-accent);
+  }
+
+  .helma-el.selected::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 13px;
+    height: 13px;
+    border: 2px solid #ffffff;
+    background: var(--helma-accent);
+    cursor: nwse-resize;
+  }
+
+  .helma-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--helma-muted);
+    font-size: 28px;
+    z-index: 3;
+  }
+
+  .helma-prop-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .helma-prop-grid .helma-input,
+  .helma-prop-grid .helma-select {
+    width: 100%;
+  }
+
+  .helma-json-panel {
+    display: none;
+    position: fixed;
+    inset: 6vh 6vw;
+    z-index: 999999;
+    background: #ffffff;
+    border: 1px solid var(--helma-line);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.25);
+    padding: 14px;
+  }
+
+  .helma-json-panel.open {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .helma-json-panel textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 260px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 13px;
+    border: 1px solid var(--helma-line);
+    padding: 10px;
+  }
+
+  .helma-player-page {
+    position: fixed;
+    inset: 0;
+    z-index: 999998;
+    background: #000000;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .helma-player-frame {
+    width: 960px;
+    height: 540px;
+    transform-origin: center center;
+  }
+
+  .helma-weather-box {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .helma-weather-icon {
+    font-size: 1.6em;
+    line-height: 1;
+  }
+
+  .helma-weather-temp {
+    font-weight: 700;
+    margin-top: 0.12em;
+  }
+
+  .helma-weather-place {
+    font-size: 0.55em;
+    opacity: 0.75;
+    margin-top: 0.2em;
+  }
+
+  .helma-storage-note {
+    color: var(--helma-muted);
+    font-size: 12px;
+    line-height: 1.35;
+    margin-top: 10px;
+  }
+
+  @media (max-width: 860px) {
+    .helma-main {
+      grid-template-columns: 1fr;
+    }
+
+    .helma-sidebar,
+    .helma-props {
+      border: 0;
+    }
+  }
+</style>
+
+<script>
+(function () {
+  "use strict";
+
+  const VERSION = "5.0-squarespace";
+  const STORAGE_KEY = "helma.presentation.v1";
+  const BRANDING_IMAGE = "https://www.fontenehusetasker.no/wp-content/uploads/2025/11/bakgrunn.png";
+  const API_URL = window.HELMA_API_URL || "";
+  const API_TOKEN = window.HELMA_API_TOKEN || "";
+  const CANVAS_WIDTH = 960;
+  const CANVAS_HEIGHT = 540;
+  const root = document.getElementById("helma-root");
+
+  const state = {
+    slides: [],
+    currentSlideIndex: 0,
+    selectedElementId: null,
+    playerIndex: 0,
+    playerTimer: null,
+    clockTimer: null,
+    weatherCache: {},
+    dirty: false
+  };
+
+  function defaultSlides() {
+    return [{
+      id: makeId("slide"),
+      name: "Velkommen",
+      active: true,
+      duration: 8,
+      background: "#ffffff",
+      backgroundImage: null,
+      bgOpacity: 1,
+      elements: [{
+        id: makeId("el"),
+        type: "text",
+        content: "Velkommen",
+        x: 80,
+        y: 90,
+        width: 520,
+        height: 90,
+        style: {
+          fontSize: "58px",
+          fontFamily: "Arial",
+          color: "#14313a",
+          textAlign: "left"
+        }
+      }, {
+        id: makeId("el"),
+        type: "clock",
+        x: 80,
+        y: 205,
+        width: 420,
+        height: 58,
+        style: {
+          fontSize: "34px",
+          fontFamily: "Arial",
+          color: "#14313a",
+          textAlign: "left"
+        }
+      }]
+    }];
+  }
+
+  function makeId(prefix) {
+    return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function loadSlides() {
+    const embedded = window.HELMA_INITIAL_DATA;
+    if (Array.isArray(embedded)) return normalizeSlides(embedded);
+
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return normalizeSlides(JSON.parse(raw));
+    } catch (err) {
+      console.warn("HELMA: could not load local data", err);
+    }
+    return defaultSlides();
+  }
+
+  function normalizeSlides(slides) {
+    if (!Array.isArray(slides) || slides.length === 0) return defaultSlides();
+    return slides.map((slide, index) => ({
+      id: slide.id || makeId("slide"),
+      name: slide.name || "Slide " + (index + 1),
+      active: slide.active !== false,
+      duration: Math.max(3, parseInt(slide.duration, 10) || 8),
+      background: slide.background || "#ffffff",
+      backgroundImage: slide.backgroundImage || null,
+      bgOpacity: slide.bgOpacity === undefined ? 1 : Number(slide.bgOpacity),
+      elements: Array.isArray(slide.elements) ? slide.elements.map(normalizeElement) : []
+    }));
+  }
+
+  function normalizeElement(el) {
+    return {
+      id: el.id || makeId("el"),
+      type: el.type || "text",
+      content: el.content || "",
+      src: el.src || "",
+      place: el.place || "",
+      lat: el.lat || "",
+      lon: el.lon || "",
+      x: Number(el.x) || 0,
+      y: Number(el.y) || 0,
+      width: Math.max(24, Number(el.width) || 240),
+      height: Math.max(24, Number(el.height) || 80),
+      style: Object.assign({
+        fontSize: "30px",
+        fontFamily: "Arial",
+        color: "#000000",
+        textAlign: "left"
+      }, el.style || {})
+    };
+  }
+
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.slides));
+    if (!API_URL) {
+      state.dirty = false;
+      updateSaveLabel();
+      return Promise.resolve();
+    }
+
+    return fetch(API_URL, {
+      method: "POST",
+      headers: remoteHeaders(true),
+      body: JSON.stringify({
+        data: state.slides,
+        updated: Date.now(),
+        version: VERSION
+      })
+    }).then(response => {
+      if (!response.ok) throw new Error("Remote save failed");
+      state.dirty = false;
+      updateSaveLabel();
+    }).catch(err => {
+      console.warn("HELMA: remote save failed; local copy is still saved", err);
+      window.alert("Kunne ikke lagre til ekstern lagring. Lokal kopi er lagret i denne nettleseren.");
+    });
+  }
+
+  function markDirty() {
+    state.dirty = true;
+    updateSaveLabel();
+  }
+
+  function updateSaveLabel() {
+    const btn = document.getElementById("helma-save");
+    if (btn) btn.textContent = state.dirty ? "Lagre *" : "Lagre";
+  }
+
+  function remoteHeaders(withJson) {
+    const headers = {};
+    if (withJson) headers["Content-Type"] = "application/json";
+    if (API_TOKEN) headers.Authorization = "Bearer " + API_TOKEN;
+    return headers;
+  }
+
+  function loadRemoteSlides() {
+    if (!API_URL) return Promise.resolve(false);
+    const separator = API_URL.includes("?") ? "&" : "?";
+    return fetch(API_URL + separator + "t=" + Date.now(), { headers: remoteHeaders(false) })
+      .then(response => {
+        if (!response.ok) throw new Error("Remote load failed");
+        return response.json();
+      })
+      .then(payload => {
+        const remoteSlides = Array.isArray(payload) ? payload : payload.data;
+        if (!Array.isArray(remoteSlides)) return false;
+        state.slides = normalizeSlides(remoteSlides);
+        state.currentSlideIndex = 0;
+        state.selectedElementId = null;
+        state.dirty = false;
+        return true;
+      })
+      .catch(err => {
+        console.warn("HELMA: remote load failed; using local data", err);
+        return false;
+      });
+  }
+
+  function currentSlide() {
+    return state.slides[state.currentSlideIndex];
+  }
+
+  function currentElement() {
+    const slide = currentSlide();
+    if (!slide) return null;
+    return slide.elements.find(el => el.id === state.selectedElementId) || null;
+  }
+
+  function formatNorwegianTime() {
+    const now = new Date();
+    const d = String(now.getDate()).padStart(2, "0");
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const y = now.getFullYear();
+    const h = String(now.getHours()).padStart(2, "0");
+    const min = String(now.getMinutes()).padStart(2, "0");
+    return d + "." + m + "." + y + " " + h + ":" + min;
+  }
+
+  function isPlayerMode() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("helma_player") === "1" || window.location.hash === "#player";
+  }
+
+  function renderEditor() {
+    root.innerHTML = `
+      <div class="helma-app">
+        <div class="helma-toolbar">
+          <div class="helma-toolbar-group">
+            <button class="helma-button primary" id="helma-save">Lagre</button>
+            <button class="helma-button" id="helma-open-player">Åpne spiller</button>
+            <button class="helma-button" id="helma-export">JSON</button>
+          </div>
+          <div class="helma-toolbar-group">
+            <button class="helma-button" id="helma-add-text">+ Tekst</button>
+            <button class="helma-button" id="helma-add-image">+ Bilde</button>
+            <button class="helma-button" id="helma-add-clock">+ Dato/Tid</button>
+            <button class="helma-button" id="helma-add-weather">+ Vær</button>
+          </div>
+          <div class="helma-toolbar-group">
+            <label class="helma-small-label">Sekunder <input class="helma-input" id="helma-duration" type="number" min="3" step="1"></label>
+            <label class="helma-small-label">Bakgrunn <input class="helma-input" id="helma-bg-color" type="color"></label>
+          </div>
+        </div>
+        <div class="helma-main">
+          <aside class="helma-sidebar">
+            <p class="helma-section-title">Slides</p>
+            <div class="helma-slide-list" id="helma-slide-list"></div>
+            <button class="helma-button" id="helma-add-slide">+ Ny slide</button>
+            <p class="helma-storage-note">Squarespace kjører ikke PHP. Uten HELMA_API_URL lagrer denne versjonen i nettleseren. Med HELMA_API_URL kan editor og spiller dele samme data.</p>
+          </aside>
+          <main class="helma-canvas-shell">
+            <div class="helma-canvas-scale" id="helma-canvas-scale">
+              <div class="helma-stage" id="helma-stage"></div>
+            </div>
+          </main>
+          <aside class="helma-props">
+            <p class="helma-section-title">Element</p>
+            <div id="helma-no-selection" class="helma-storage-note">Velg et element på lerretet.</div>
+            <div class="helma-prop-grid" id="helma-props-form" hidden>
+              <label class="helma-small-label">Tekst <input class="helma-input" id="helma-prop-content"></label>
+              <label class="helma-small-label">Bilde-URL <input class="helma-input" id="helma-prop-src"></label>
+              <label class="helma-small-label">Font
+                <select class="helma-select" id="helma-prop-font">
+                  <option>Arial</option>
+                  <option>Georgia</option>
+                  <option>Times New Roman</option>
+                  <option>Verdana</option>
+                  <option>Trebuchet MS</option>
+                </select>
+              </label>
+              <label class="helma-small-label">Størrelse <input class="helma-input" id="helma-prop-size" type="number" min="8" max="160"></label>
+              <label class="helma-small-label">Farge <input class="helma-input" id="helma-prop-color" type="color"></label>
+              <label class="helma-small-label">Justering
+                <select class="helma-select" id="helma-prop-align">
+                  <option value="left">Venstre</option>
+                  <option value="center">Senter</option>
+                  <option value="right">Høyre</option>
+                </select>
+              </label>
+              <label class="helma-small-label">Bredde % <input class="helma-input" id="helma-prop-width" type="number" min="2" max="100"></label>
+              <label class="helma-small-label">Høyde % <input class="helma-input" id="helma-prop-height" type="number" min="2" max="100"></label>
+              <button class="helma-button danger" id="helma-delete-element">Slett element</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+      <div class="helma-json-panel" id="helma-json-panel">
+        <p class="helma-section-title">Importer / eksporter JSON</p>
+        <textarea id="helma-json-text"></textarea>
+        <div>
+          <button class="helma-button primary" id="helma-json-import">Importer</button>
+          <button class="helma-button" id="helma-json-close">Lukk</button>
+        </div>
+      </div>
+    `;
+
+    bindEditorEvents();
+    renderSidebar();
+    renderCanvas();
+    fitEditorCanvas();
+    window.addEventListener("resize", fitEditorCanvas);
+  }
+
+  function bindEditorEvents() {
+    document.getElementById("helma-save").addEventListener("click", () => persist());
+    document.getElementById("helma-open-player").addEventListener("click", () => {
+      persist().finally(() => {
+        const url = window.location.href.replace(window.location.hash, "") + "#player";
+        window.open(url, "_blank", "noopener");
+      });
+    });
+    document.getElementById("helma-export").addEventListener("click", openJsonPanel);
+    document.getElementById("helma-add-slide").addEventListener("click", addSlide);
+    document.getElementById("helma-add-text").addEventListener("click", addText);
+    document.getElementById("helma-add-image").addEventListener("click", addImage);
+    document.getElementById("helma-add-clock").addEventListener("click", addClock);
+    document.getElementById("helma-add-weather").addEventListener("click", addWeather);
+
+    document.getElementById("helma-duration").addEventListener("change", event => {
+      const slide = currentSlide();
+      slide.duration = Math.max(3, parseInt(event.target.value, 10) || 8);
+      markDirty();
+      renderSidebar();
+    });
+    document.getElementById("helma-bg-color").addEventListener("input", event => {
+      currentSlide().background = event.target.value;
+      markDirty();
+      renderCanvas();
+    });
+
+    document.getElementById("helma-json-close").addEventListener("click", closeJsonPanel);
+    document.getElementById("helma-json-import").addEventListener("click", importJsonPanel);
+
+    bindProp("helma-prop-content", value => {
+      const el = currentElement();
+      if (el) el.content = value;
+    });
+    bindProp("helma-prop-src", value => {
+      const el = currentElement();
+      if (el) el.src = value;
+    });
+    bindProp("helma-prop-font", value => {
+      const el = currentElement();
+      if (el) el.style.fontFamily = value;
+    });
+    bindProp("helma-prop-size", value => {
+      const el = currentElement();
+      if (el) el.style.fontSize = Math.max(8, parseInt(value, 10) || 30) + "px";
+    });
+    bindProp("helma-prop-color", value => {
+      const el = currentElement();
+      if (el) el.style.color = value;
+    });
+    bindProp("helma-prop-align", value => {
+      const el = currentElement();
+      if (el) el.style.textAlign = value;
+    });
+    bindProp("helma-prop-width", value => {
+      const el = currentElement();
+      if (el) el.width = clamp((Number(value) / 100) * CANVAS_WIDTH, 24, CANVAS_WIDTH);
+    });
+    bindProp("helma-prop-height", value => {
+      const el = currentElement();
+      if (el) el.height = clamp((Number(value) / 100) * CANVAS_HEIGHT, 24, CANVAS_HEIGHT);
+    });
+    document.getElementById("helma-delete-element").addEventListener("click", deleteSelectedElement);
+  }
+
+  function bindProp(id, apply) {
+    const input = document.getElementById(id);
+    input.addEventListener("input", event => {
+      apply(event.target.value);
+      markDirty();
+      renderCanvas();
+      syncProps();
+    });
+  }
+
+  function renderSidebar() {
+    const list = document.getElementById("helma-slide-list");
+    list.innerHTML = "";
+
+    state.slides.forEach((slide, index) => {
+      const item = document.createElement("div");
+      item.className = "helma-slide-thumb" + (index === state.currentSlideIndex ? " active" : "") + (slide.active === false ? " inactive" : "");
+      item.addEventListener("click", () => {
+        state.currentSlideIndex = index;
+        state.selectedElementId = null;
+        renderSidebar();
+        renderCanvas();
+      });
+
+      const name = document.createElement("input");
+      name.className = "helma-slide-name";
+      name.value = slide.name || "Slide " + (index + 1);
+      name.addEventListener("click", event => event.stopPropagation());
+      name.addEventListener("input", event => {
+        slide.name = event.target.value;
+        markDirty();
+      });
+
+      const meta = document.createElement("div");
+      meta.className = "helma-slide-meta";
+      meta.textContent = (index + 1) + " / " + state.slides.length + " - " + slide.duration + " sek";
+
+      const actions = document.createElement("div");
+      actions.className = "helma-slide-actions";
+      actions.innerHTML = `
+        <button class="helma-icon-button" title="Vis/skjul">${slide.active === false ? "×" : "✓"}</button>
+        <button class="helma-icon-button" title="Kopier">+</button>
+        <button class="helma-icon-button" title="Slett">−</button>
+      `;
+      const buttons = actions.querySelectorAll("button");
+      buttons[0].addEventListener("click", event => {
+        event.stopPropagation();
+        slide.active = slide.active === false;
+        markDirty();
+        renderSidebar();
+      });
+      buttons[1].addEventListener("click", event => {
+        event.stopPropagation();
+        duplicateSlide(index);
+      });
+      buttons[2].addEventListener("click", event => {
+        event.stopPropagation();
+        deleteSlide(index);
+      });
+
+      item.appendChild(name);
+      item.appendChild(meta);
+      item.appendChild(actions);
+      list.appendChild(item);
+    });
+
+    const slide = currentSlide();
+    if (slide) {
+      document.getElementById("helma-duration").value = slide.duration;
+      document.getElementById("helma-bg-color").value = slide.background || "#ffffff";
+    }
+    updateSaveLabel();
+  }
+
+  function renderCanvas() {
+    const stage = document.getElementById("helma-stage");
+    const slide = currentSlide();
+    stage.innerHTML = "";
+
+    const bg = document.createElement("div");
+    bg.className = "helma-stage-bg";
+    stage.style.backgroundColor = slide.background || "#ffffff";
+
+    if (slide.backgroundImage) {
+      bg.style.backgroundImage = "url('" + cssUrl(slide.backgroundImage) + "')";
+      bg.style.opacity = slide.bgOpacity === undefined ? 1 : slide.bgOpacity;
+    } else if (isWhite(slide.background) && BRANDING_IMAGE) {
+      bg.style.backgroundImage = "url('" + cssUrl(BRANDING_IMAGE) + "')";
+      bg.style.opacity = "1";
+    }
+    stage.appendChild(bg);
+
+    if (!slide.elements.length) {
+      const empty = document.createElement("div");
+      empty.className = "helma-empty";
+      empty.textContent = "Tom slide";
+      stage.appendChild(empty);
+    }
+
+    slide.elements.forEach(el => {
+      const node = renderElement(el, true);
+      stage.appendChild(node);
+    });
+
+    syncProps();
+  }
+
+  function renderElement(el, editable) {
+    const node = document.createElement("div");
+    node.className = "helma-el " + el.type + (editable && el.id === state.selectedElementId ? " selected" : "");
+    node.dataset.id = el.id;
+    node.style.left = el.x + "px";
+    node.style.top = el.y + "px";
+    node.style.width = el.width + "px";
+    node.style.height = el.height + "px";
+
+    const s = el.style || {};
+    node.style.fontSize = s.fontSize || "30px";
+    node.style.fontFamily = s.fontFamily || "Arial";
+    node.style.color = s.color || "#000000";
+    node.style.textAlign = s.textAlign || "left";
+
+    if (el.type === "image") {
+      node.style.backgroundImage = "url('" + cssUrl(el.src) + "')";
+    } else if (el.type === "clock") {
+      node.textContent = formatNorwegianTime();
+    } else if (el.type === "weather") {
+      node.innerHTML = "<div class=\"helma-weather-box\">Laster vær...</div>";
+      fetchWeather(el, node);
+    } else {
+      node.textContent = el.content || "Tekst";
+      if (editable) {
+        node.addEventListener("dblclick", () => {
+          node.contentEditable = "true";
+          node.focus();
+        });
+        node.addEventListener("blur", () => {
+          node.contentEditable = "false";
+          el.content = node.textContent;
+          markDirty();
+          syncProps();
+        });
+      }
+    }
+
+    if (editable) {
+      node.addEventListener("pointerdown", event => startElementPointer(event, node, el));
+    }
+
+    return node;
+  }
+
+  function startElementPointer(event, node, el) {
+    if (node.isContentEditable) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    state.selectedElementId = el.id;
+    renderCanvas();
+
+    const selected = document.querySelector(".helma-el.selected");
+    const rect = selected.getBoundingClientRect();
+    const isResize = event.clientX > rect.right - 20 && event.clientY > rect.bottom - 20;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const start = { x: el.x, y: el.y, width: el.width, height: el.height };
+    const scale = rect.width / el.width || 1;
+
+    function move(moveEvent) {
+      const dx = (moveEvent.clientX - startX) / scale;
+      const dy = (moveEvent.clientY - startY) / scale;
+      if (isResize) {
+        el.width = clamp(start.width + dx, 24, CANVAS_WIDTH - el.x);
+        el.height = clamp(start.height + dy, 24, CANVAS_HEIGHT - el.y);
+      } else {
+        el.x = clamp(start.x + dx, 0, CANVAS_WIDTH - el.width);
+        el.y = clamp(start.y + dy, 0, CANVAS_HEIGHT - el.height);
+      }
+      selected.style.left = el.x + "px";
+      selected.style.top = el.y + "px";
+      selected.style.width = el.width + "px";
+      selected.style.height = el.height + "px";
+      syncProps();
+    }
+
+    function up() {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      markDirty();
+      renderCanvas();
+    }
+
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
+  function syncProps() {
+    const form = document.getElementById("helma-props-form");
+    const empty = document.getElementById("helma-no-selection");
+    if (!form || !empty) return;
+
+    const el = currentElement();
+    form.hidden = !el;
+    empty.hidden = !!el;
+    if (!el) return;
+
+    document.getElementById("helma-prop-content").parentElement.style.display = el.type === "text" ? "inline-flex" : "none";
+    document.getElementById("helma-prop-src").parentElement.style.display = el.type === "image" ? "inline-flex" : "none";
+    document.getElementById("helma-prop-content").value = el.content || "";
+    document.getElementById("helma-prop-src").value = el.src || "";
+    document.getElementById("helma-prop-font").value = el.style.fontFamily || "Arial";
+    document.getElementById("helma-prop-size").value = parseInt(el.style.fontSize, 10) || 30;
+    document.getElementById("helma-prop-color").value = el.style.color || "#000000";
+    document.getElementById("helma-prop-align").value = el.style.textAlign || "left";
+    document.getElementById("helma-prop-width").value = Math.round((el.width / CANVAS_WIDTH) * 100);
+    document.getElementById("helma-prop-height").value = Math.round((el.height / CANVAS_HEIGHT) * 100);
+  }
+
+  function addSlide() {
+    state.slides.push({
+      id: makeId("slide"),
+      name: "Ny slide",
+      active: true,
+      duration: 8,
+      background: "#ffffff",
+      backgroundImage: null,
+      bgOpacity: 1,
+      elements: []
+    });
+    state.currentSlideIndex = state.slides.length - 1;
+    state.selectedElementId = null;
+    markDirty();
+    renderSidebar();
+    renderCanvas();
+  }
+
+  function duplicateSlide(index) {
+    const copy = JSON.parse(JSON.stringify(state.slides[index]));
+    copy.id = makeId("slide");
+    copy.name = (copy.name || "Slide") + " kopi";
+    copy.elements.forEach(el => { el.id = makeId("el"); });
+    state.slides.splice(index + 1, 0, copy);
+    state.currentSlideIndex = index + 1;
+    markDirty();
+    renderSidebar();
+    renderCanvas();
+  }
+
+  function deleteSlide(index) {
+    if (state.slides.length === 1) {
+      state.slides[0].elements = [];
+      state.slides[0].name = "Tom slide";
+    } else {
+      state.slides.splice(index, 1);
+      state.currentSlideIndex = Math.max(0, Math.min(state.currentSlideIndex, state.slides.length - 1));
+    }
+    state.selectedElementId = null;
+    markDirty();
+    renderSidebar();
+    renderCanvas();
+  }
+
+  function addText() {
+    addElement({
+      type: "text",
+      content: "Tekst",
+      x: 70,
+      y: 70,
+      width: 300,
+      height: 70
+    });
+  }
+
+  function addImage() {
+    const src = window.prompt("Bilde-URL:");
+    if (!src) return;
+    addElement({
+      type: "image",
+      src,
+      x: 120,
+      y: 110,
+      width: 360,
+      height: 220
+    });
+  }
+
+  function addClock() {
+    addElement({
+      type: "clock",
+      x: 80,
+      y: 80,
+      width: 420,
+      height: 64,
+      style: {
+        fontSize: "38px",
+        fontFamily: "Arial",
+        color: "#000000",
+        textAlign: "left"
+      }
+    });
+  }
+
+  function addWeather() {
+    const place = window.prompt("Stedsnavn:");
+    if (!place) return;
+    geocodePlace(place).then(coords => {
+      if (!coords) {
+        window.alert("Fant ikke stedet.");
+        return;
+      }
+      addElement({
+        type: "weather",
+        place,
+        lat: coords.lat,
+        lon: coords.lon,
+        x: 100,
+        y: 100,
+        width: 230,
+        height: 180,
+        style: {
+          fontSize: "38px",
+          fontFamily: "Arial",
+          color: "#000000",
+          textAlign: "center"
+        }
+      });
+    }).catch(() => window.alert("Kunne ikke hente koordinater."));
+  }
+
+  function addElement(partial) {
+    const el = normalizeElement(Object.assign({
+      id: makeId("el"),
+      style: {
+        fontSize: "30px",
+        fontFamily: "Arial",
+        color: "#000000",
+        textAlign: "left"
+      }
+    }, partial));
+    currentSlide().elements.push(el);
+    state.selectedElementId = el.id;
+    markDirty();
+    renderCanvas();
+  }
+
+  function deleteSelectedElement() {
+    const slide = currentSlide();
+    slide.elements = slide.elements.filter(el => el.id !== state.selectedElementId);
+    state.selectedElementId = null;
+    markDirty();
+    renderCanvas();
+  }
+
+  function fitEditorCanvas() {
+    const shell = document.querySelector(".helma-canvas-shell");
+    const scaleEl = document.getElementById("helma-canvas-scale");
+    if (!shell || !scaleEl) return;
+
+    const maxW = Math.max(320, shell.clientWidth - 36);
+    const maxH = Math.max(220, shell.clientHeight - 36);
+    const scale = Math.min(maxW / CANVAS_WIDTH, maxH / CANVAS_HEIGHT, 1);
+    scaleEl.style.transform = "scale(" + scale + ")";
+    shell.style.minHeight = Math.ceil(CANVAS_HEIGHT * scale + 36) + "px";
+  }
+
+  function openJsonPanel() {
+    document.getElementById("helma-json-text").value = JSON.stringify(state.slides, null, 2);
+    document.getElementById("helma-json-panel").classList.add("open");
+  }
+
+  function closeJsonPanel() {
+    document.getElementById("helma-json-panel").classList.remove("open");
+  }
+
+  function importJsonPanel() {
+    try {
+      const imported = JSON.parse(document.getElementById("helma-json-text").value);
+      state.slides = normalizeSlides(imported);
+      state.currentSlideIndex = 0;
+      state.selectedElementId = null;
+      markDirty();
+      renderSidebar();
+      renderCanvas();
+      closeJsonPanel();
+    } catch (err) {
+      window.alert("Ugyldig JSON.");
+    }
+  }
+
+  function renderPlayer() {
+    root.innerHTML = `
+      <div class="helma-player-page">
+        <div class="helma-player-frame" id="helma-player-frame">
+          <div class="helma-stage" id="helma-stage"></div>
+        </div>
+      </div>
+    `;
+    fitPlayerFrame();
+    window.addEventListener("resize", fitPlayerFrame);
+    showPlayerSlide(0);
+  }
+
+  function fitPlayerFrame() {
+    const frame = document.getElementById("helma-player-frame");
+    if (!frame) return;
+    const scale = Math.min(window.innerWidth / CANVAS_WIDTH, window.innerHeight / CANVAS_HEIGHT);
+    frame.style.transform = "scale(" + scale + ")";
+  }
+
+  function showPlayerSlide(index) {
+    const activeSlides = state.slides.filter(slide => slide.active !== false);
+    const stage = document.getElementById("helma-stage");
+    if (!activeSlides.length) {
+      stage.innerHTML = "<div class=\"helma-empty\">Ingen aktive slides.</div>";
+      return;
+    }
+
+    if (state.clockTimer) clearInterval(state.clockTimer);
+    const slide = activeSlides[index % activeSlides.length];
+    stage.innerHTML = "";
+    stage.style.backgroundColor = slide.background || "#ffffff";
+
+    const bg = document.createElement("div");
+    bg.className = "helma-stage-bg";
+    if (slide.backgroundImage) {
+      bg.style.backgroundImage = "url('" + cssUrl(slide.backgroundImage) + "')";
+      bg.style.opacity = slide.bgOpacity === undefined ? 1 : slide.bgOpacity;
+    } else if (isWhite(slide.background) && BRANDING_IMAGE) {
+      bg.style.backgroundImage = "url('" + cssUrl(BRANDING_IMAGE) + "')";
+    }
+    stage.appendChild(bg);
+
+    slide.elements.forEach(el => stage.appendChild(renderElement(el, false)));
+    state.clockTimer = setInterval(() => {
+      document.querySelectorAll(".helma-el").forEach(node => {
+        const el = slide.elements.find(item => item.id === node.dataset.id);
+        if (el && el.type === "clock") node.textContent = formatNorwegianTime();
+      });
+    }, 1000);
+
+    const duration = Math.max(3, parseInt(slide.duration, 10) || 8) * 1000;
+    clearTimeout(state.playerTimer);
+    state.playerTimer = setTimeout(() => {
+      state.playerIndex = (index + 1) % activeSlides.length;
+      showPlayerSlide(state.playerIndex);
+    }, duration);
+  }
+
+  async function geocodePlace(place) {
+    const key = "geo:" + place.toLowerCase();
+    if (state.weatherCache[key]) return state.weatherCache[key];
+
+    const url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(place);
+    const response = await fetch(url);
+    const data = await response.json();
+    if (!Array.isArray(data) || !data[0]) return null;
+    const coords = { lat: data[0].lat, lon: data[0].lon };
+    state.weatherCache[key] = coords;
+    return coords;
+  }
+
+  function fetchWeather(el, node) {
+    if (!el.lat || !el.lon) {
+      node.innerHTML = "<div class=\"helma-weather-box\">Mangler posisjon</div>";
+      return;
+    }
+
+    const key = "weather:" + el.lat + ":" + el.lon;
+    const cached = state.weatherCache[key];
+    if (cached && Date.now() - cached.time < 30 * 60 * 1000) {
+      renderWeather(node, cached.data, el.place);
+      return;
+    }
+
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(el.lat) +
+      "&longitude=" + encodeURIComponent(el.lon) +
+      "&current=temperature_2m,weather_code";
+
+    fetch(url)
+      .then(response => response.json())
+      .then(data => {
+        state.weatherCache[key] = { time: Date.now(), data };
+        renderWeather(node, data, el.place);
+      })
+      .catch(() => {
+        node.innerHTML = "<div class=\"helma-weather-box\">Værfeil</div>";
+      });
+  }
+
+  function renderWeather(node, data, place) {
+    const temp = data && data.current ? Math.round(data.current.temperature_2m) : null;
+    const code = data && data.current ? data.current.weather_code : 0;
+    node.innerHTML = `
+      <div class="helma-weather-box">
+        <div class="helma-weather-icon">${weatherSymbol(code)}</div>
+        <div class="helma-weather-temp">${temp === null ? "-" : temp + "°"}</div>
+        <div class="helma-weather-place">${escapeHtml(place || "")}</div>
+      </div>
+    `;
+  }
+
+  function weatherSymbol(code) {
+    if ([0, 1].includes(code)) return "☀";
+    if ([2, 3].includes(code)) return "☁";
+    if ([45, 48].includes(code)) return "≋";
+    if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "☂";
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return "❄";
+    if ([95, 96, 99].includes(code)) return "⚡";
+    return "☁";
+  }
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function isWhite(color) {
+    return !color || color.toLowerCase() === "#ffffff" || color.toLowerCase() === "#fff";
+  }
+
+  function cssUrl(value) {
+    return String(value || "").replace(/['"\\]/g, "");
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#039;"
+    }[char]));
+  }
+
+  state.slides = loadSlides();
+  loadRemoteSlides().then(() => {
+    if (isPlayerMode()) renderPlayer();
+    else renderEditor();
+  });
+})();
+</script>
