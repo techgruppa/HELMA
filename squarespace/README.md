@@ -97,5 +97,7 @@ Squarespace/static responsibilities:
 - The Code Block renders the editor or player.
 - `localStorage` stores slide JSON by default.
 - `HELMA_API_URL` enables shared remote storage.
+- Player mode polls `HELMA_API_URL` every 10 seconds and restarts from the
+  first slide when remote data changes.
 - `#player` switches to player mode without needing server routing.
 - Open-Meteo provides browser-accessible weather data.

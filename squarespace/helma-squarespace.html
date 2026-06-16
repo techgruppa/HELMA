@@ -405,6 +405,9 @@
     playerIndex: 0,
     playerTimer: null,
     clockTimer: null,
+    remotePollTimer: null,
+    remoteSignature: "",
+    remoteUpdated: 0,
     weatherCache: {},
     dirty: false
   };
@@ -510,16 +513,20 @@
       return Promise.resolve();
     }
 
+    const payload = {
+      data: state.slides,
+      updated: Date.now(),
+      version: VERSION
+    };
+
     return fetch(API_URL, {
       method: "POST",
       headers: remoteHeaders(true),
-      body: JSON.stringify({
-        data: state.slides,
-        updated: Date.now(),
-        version: VERSION
-      })
+      body: JSON.stringify(payload)
     }).then(response => {
       if (!response.ok) throw new Error("Remote save failed");
+      state.remoteUpdated = payload.updated;
+      state.remoteSignature = makeRemoteSignature(state.slides, payload.updated);
       state.dirty = false;
       updateSaveLabel();
     }).catch(err => {
@@ -545,7 +552,7 @@
     return headers;
   }
 
-  function loadRemoteSlides() {
+  function loadRemoteSlides(force) {
     if (!API_URL) return Promise.resolve(false);
     const separator = API_URL.includes("?") ? "&" : "?";
     return fetch(API_URL + separator + "t=" + Date.now(), { headers: remoteHeaders(false) })
@@ -554,11 +561,18 @@
         return response.json();
       })
       .then(payload => {
-        const remoteSlides = Array.isArray(payload) ? payload : payload.data;
+        const remoteSlides = getRemoteSlides(payload);
         if (!Array.isArray(remoteSlides)) return false;
+        const remoteUpdated = Number(payload && payload.updated) || 0;
+        const remoteSignature = makeRemoteSignature(remoteSlides, remoteUpdated);
+        if (!force && remoteSignature === state.remoteSignature) return false;
+
         state.slides = normalizeSlides(remoteSlides);
-        state.currentSlideIndex = 0;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.slides));
+        state.currentSlideIndex = Math.min(state.currentSlideIndex, state.slides.length - 1);
         state.selectedElementId = null;
+        state.remoteUpdated = remoteUpdated;
+        state.remoteSignature = remoteSignature;
         state.dirty = false;
         return true;
       })
@@ -566,6 +580,25 @@
         console.warn("HELMA: remote load failed; using local data", err);
         return false;
       });
+  }
+
+  function getRemoteSlides(payload) {
+    return Array.isArray(payload) ? payload : payload && payload.data;
+  }
+
+  function makeRemoteSignature(slides, updated) {
+    return String(updated || "") + ":" + JSON.stringify(slides || []);
+  }
+
+  function startRemotePolling() {
+    if (!API_URL || state.remotePollTimer) return;
+    state.remotePollTimer = setInterval(() => {
+      loadRemoteSlides(false).then(changed => {
+        if (!changed) return;
+        state.playerIndex = 0;
+        showPlayerSlide(0);
+      });
+    }, 10000);
   }
 
   function currentSlide() {
@@ -1138,6 +1171,7 @@
     fitPlayerFrame();
     window.addEventListener("resize", fitPlayerFrame);
     showPlayerSlide(0);
+    startRemotePolling();
   }
 
   function fitPlayerFrame() {
@@ -1272,7 +1306,8 @@
   }
 
   state.slides = loadSlides();
-  loadRemoteSlides().then(() => {
+  state.remoteSignature = makeRemoteSignature(state.slides, 0);
+  loadRemoteSlides(true).then(() => {
     if (isPlayerMode()) renderPlayer();
     else renderEditor();
   });
